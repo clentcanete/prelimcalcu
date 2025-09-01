@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>Grade Calculator</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --glass-bg: rgba(255, 255, 255, 0.06);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --accent1: #7c5cff;
+            --accent2: #3be7ff;
+            --white-25: rgba(255, 255, 255, 0.25);
+            --shadow-lg: 0 20px 60px rgba(0, 0, 0, 0.6);
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html, body { height: 100%; }
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(-45deg, #0f2027, #203a43, #2c5364, #1a1a2e);
+            background-size: 400% 400%;
+            animation: gradientBG 14s ease infinite;
+            color: #fff;
+            overflow: hidden;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 36px;
+            position: relative;
+        }
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* Background GIF */
+        .page-bg {
+            position: fixed;
+            inset: 0;
+            background: url(bg3.gif) center/cover no-repeat;
+            filter: brightness(.62) contrast(1.05);
+            z-index: 0;
+        }
+
+        .welcome {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 40;
+            background: linear-gradient(180deg, rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.6));
+            transition: opacity .8s ease, visibility .8s;
+        }
+        .welcome.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+
+        .welcome-video-wrap {
+            position: absolute; inset: 0;
+            display: flex; align-items: center; justify-content: center;
+            overflow: hidden;
+        }
+        video#welcomeVideo {
+            width: 100%; height: 100%;
+            object-fit: cover;
+            filter: saturate(1.05) contrast(1.02);
+            transform: scale(1.02);
+        }
+
+        .welcome-overlay {
+            position: relative; z-index: 45;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            gap: 18px; text-align: center;
+            padding: 22px;
+        }
+        .title {
+            font-size: clamp(22px, 4vw, 48px);
+            font-weight: 800;
+            text-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+            animation: slideDown .9s ease both;
+        }
+        @keyframes slideDown {
+            from { transform: translateY(-18px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        /* Calculator card */
+        .calculator-wrap {
+            width: 420px; max-width: calc(100vw - 48px);
+            border-radius: 18px; overflow: hidden;
+            z-index: 10;
+            box-shadow: var(--shadow-lg);
+        }
+        .calculator {
+            padding: 28px;
+            background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));
+            border-radius: 18px;
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(8px) saturate(120%);
+            color: #fff;
+        }
+        .calculator h1 {
+            font-size: 20px; margin-bottom: 12px;
+            display: flex; align-items: center; gap: 10px;
+            font-weight: 700;
+            text-shadow: 0 6px 20px rgba(0, 0, 0, 0.7);
+        }
+        form label { display: block; margin-top: 10px; font-size: 13px; font-weight: 600; }
+        form input {
+            width: 100%; padding: 12px 14px; margin-top: 8px;
+            border-radius: 12px; border: none; outline: none;
+            font-size: 15px;
+            background: rgba(255,255,255,0.03); color: #fff;
+        }
+        .actions {
+            margin-top: 16px;
+            display: flex; gap: 12px;
+            align-items: center; justify-content: space-between;
+        }
+        .calculate {
+            flex: 1;
+            background: linear-gradient(90deg, var(--accent1), var(--accent2));
+            color: #fff; padding: 12px 14px;
+            border-radius: 12px; border: none;
+            font-weight: 700; cursor: pointer;
+            box-shadow: 0 12px 36px rgba(124, 92, 255, 0.14);
+            transition: transform .14s;
+        }
+        .calculate:hover { transform: translateY(-6px); }
+
+        .result {
+            margin-top: 18px; padding: 14px;
+            border-radius: 12px;
+            background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.015));
+            border: 1px solid rgba(255,255,255,0.04);
+            font-weight: 700; font-size: 18px;
+            display: flex; align-items: center; justify-content: space-between; gap: 12px;
+        }
+        .score { font-size: 28px; font-weight: 900; text-shadow: 0 6px 30px rgba(0, 0, 0, 0.6); }
+        .remark { font-size: 13px; font-weight: 700; opacity: 0.95; }
+        .hint { margin-top: 10px; font-size: 12px; opacity: 0.85; }
+
+        /* === Button styling === */
+        .btn, .reset {
+            padding: 12px 20px; border: none; border-radius: 12px;
+            font-weight: 700; cursor: pointer;
+            transition: all 0.25s ease;
+            text-transform: uppercase; letter-spacing: 0.6px;
+            font-size: 14px;
+            display: flex; align-items: center; justify-content: center; gap: 6px;
+        }
+        #startBtn {
+            background: linear-gradient(90deg, var(--accent1), var(--accent2));
+            color: #fff;
+        }
+        #startBtn:hover {
+            transform: translateY(-4px) scale(1.03);
+            box-shadow: 0 12px 36px rgba(59, 231, 255, 0.25);
+        }
+        #pauseBtn {
+            background: rgba(255,255,255,0.12);
+            border: 1px solid rgba(255,255,255,0.18);
+            color: #fff;
+        }
+        #pauseBtn:hover {
+            background: rgba(255,255,255,0.18);
+            transform: translateY(-3px);
+        }
+        .skip {
+            position: absolute; bottom: 22px; right: 22px;
+            padding: 10px 16px;
+            border-radius: 10px;
+            background: rgba(0,0,0,0.4);
+            border: 1px solid rgba(255,255,255,0.15);
+            color: #fff; font-size: 13px; cursor: pointer;
+            transition: all .25s ease;
+        }
+        .skip:hover { background: rgba(255,255,255,0.2); }
+        .reset {
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: #fff;
+        }
+        .reset:hover {
+            background: rgba(255,255,255,0.18);
+            transform: translateY(-3px);
+        }
+
+        /* Controls container spacing */
+        .controls {
+            display: flex;
+            gap: 14px;
+            justify-content: center;
+            margin-top: 12px;
+            flex-wrap: wrap;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- GIF background -->
+    <div class="page-bg"></div>
+
+    <!-- Welcome Video Section -->
+    <div class="welcome" id="welcome">
+        <div class="welcome-video-wrap">
+            <video id="welcomeVideo" playsinline muted autoplay loop preload="auto">
+                <source src="welcome.mp4" type="video/mp4">
+            </video>
+        </div>
+        <div class="welcome-overlay">
+            <div class="title">Welcome to <span style="color:var(--accent2)">Grade Calculator</span></div>
+            <div class="controls">
+                <button class="btn" id="startBtn">▶ Start</button>
+                <button class="btn" id="pauseBtn">⏸ Pause</button>
+            </div>
+        </div>
+        <button class="skip" id="skipBtn">Skip Intro</button>
+    </div>
+
+    <!-- Calculator -->
+    <div class="calculator-wrap">
+        <div class="calculator">
+            <h1>📊 Grade Calculator</h1>
+            <form id="gradeForm" onsubmit="return false;">
+                <label for="absences">Number of Absences</label>
+                <input id="absences" type="number" min="0" placeholder="0">
+                <label for="prelim">Prelim Exam Grade (0-100)</label>
+                <input id="prelim" type="number" min="0" max="100" placeholder="e.g. 78">
+                <label for="quizzes">Quizzes Grade (0-100)</label>
+                <input id="quizzes" type="number" min="0" max="100" placeholder="e.g. 85">
+                <label for="requirements">Requirements Grade (0-100)</label>
+                <input id="requirements" type="number" min="0" max="100" placeholder="e.g. 90">
+                <label for="recitation">Recitation Grade (0-100)</label>
+                <input id="recitation" type="number" min="0" max="100" placeholder="e.g. 92">
+                <div class="actions">
+                    <button class="calculate" id="calcBtn" type="button">Calculate</button>
+                    <button class="reset" id="resetBtn" type="button">🔄 Reset</button>
+                </div>
+            </form>
+
+            <div class="result" id="result">
+                <div>
+                    <div class="remark" id="remark"> Your result will appear here...</div>
+                    <div class="hint">Weights (default): Prelim 30% • Quizzes 20% • Requirements 30% • Recitation 20%</div>
+                </div>
+                <div class="score" id="score">—</div>
+            </div>
+
+            <div class="required-grades" id="requiredGrades"></div>
+        </div>
+    </div>
+
+    <script>
+const welcome = document.getElementById('welcome');
+const startBtn = document.getElementById('startBtn');
+const skipBtn = document.getElementById('skipBtn');
+const pauseBtn = document.getElementById('pauseBtn');
+const video = document.getElementById('welcomeVideo');
+
+// Pause / Play button toggle
+pauseBtn.addEventListener('click', () => {
+    if (video.paused) {
+        video.play().catch(() => {});
+        pauseBtn.textContent = '⏸ Pause';
+    } else {
+        video.pause();
+        pauseBtn.textContent = '▶ Play';
+    }
+});
+
+function openCalculator() {
+    welcome.classList.add('hidden');
+    try {
+        video.pause();
+        video.currentTime = 0;
+    } catch (e) {}
+    setTimeout(() => document.getElementById('absences').focus(), 300);
+}
+
+startBtn.addEventListener('click', openCalculator);
+skipBtn.addEventListener('click', openCalculator);
+
+// Calculator logic
+const calcBtn = document.getElementById('calcBtn');
+const resetBtn = document.getElementById('resetBtn');
+const scoreEl = document.getElementById('score');
+const remarkEl = document.getElementById('remark');
+const requiredGradesEl = document.getElementById('requiredGrades');
+
+function clamp(n, a = 0, b = 100) {
+    return Math.max(a, Math.min(b, Number(n) || 0));
+}
+
+calcBtn.addEventListener('click', () => {
+    const abs = Math.max(0, parseInt(document.getElementById('absences').value || 0));
+    const prelim = clamp(document.getElementById('prelim').value);
+    const quizzes = clamp(document.getElementById('quizzes').value);
+    const requirements = clamp(document.getElementById('requirements').value);
+    const recitation = clamp(document.getElementById('recitation').value);
+
+    const wPrelim = 0.30, wQuiz = 0.20, wReq = 0.30, wRec = 0.20;
+
+    let weighted = (prelim * wPrelim) + (quizzes * wQuiz) + (requirements * wReq) + (recitation * wRec);
+
+    // Absence penalty
+    const absenceThreshold = 3;
+    const penaltyPer = 0.5;
+    if (abs > absenceThreshold) {
+        const penalty = Math.min((abs - absenceThreshold) * penaltyPer, 10);
+        weighted = Math.max(0, weighted - penalty);
+    }
+
+    // Remarks
+    let remark = 'Passed';
+    if (weighted >= 90) remark = 'Excellent';
+    else if (weighted >= 80) remark = 'Very Good';
+    else if (weighted >= 75) remark = 'Satisfactory';
+    else remark = 'Failed / Needs Improvement';
+
+    // Required Grades
+    const requiredPrelimForPass = Math.max(0, (75 - (quizzes * wQuiz + requirements * wReq + recitation * wRec)) / wPrelim);
+    const requiredPrelimForDean = Math.max(0, (90 - (quizzes * wQuiz + requirements * wReq + recitation * wRec)) / wPrelim);
+
+    const requiredMidtermForPass = Math.max(0, (75 - (prelim * wPrelim + requirements * wReq + recitation * wRec)) / wQuiz);
+    const requiredMidtermForDean = Math.max(0, (90 - (prelim * wPrelim + requirements * wReq + recitation * wRec)) / wQuiz);
+
+    const requiredFinalReqForPass = Math.max(0, (75 - (prelim * wPrelim + quizzes * wQuiz + recitation * wRec)) / wReq);
+    const requiredFinalReqForDean = Math.max(0, (90 - (prelim * wPrelim + quizzes * wQuiz + recitation * wRec)) / wReq);
+
+    const requiredRecForPass = Math.max(0, (75 - (prelim * wPrelim + quizzes * wQuiz + requirements * wReq)) / wRec);
+    const requiredRecForDean = Math.max(0, (90 - (prelim * wPrelim + quizzes * wQuiz + requirements * wReq)) / wRec);
+
+    requiredGradesEl.innerHTML = `
+        <div> Prelim needed to Pass (75%): <b>${requiredPrelimForPass.toFixed(2)}</b></div>
+        <div> Prelim needed for Dean's Lister (90%): <b>${requiredPrelimForDean.toFixed(2)}</b></div>
+
+        <div> Midterm (Quizzes) needed to Pass (75%): <b>${requiredMidtermForPass.toFixed(2)}</b></div>
+        <div> Midterm (Quizzes) needed for Dean's Lister (90%): <b>${requiredMidtermForDean.toFixed(2)}</b></div>
+
+        <div> Final Requirements needed to Pass (75%): <b>${requiredFinalReqForPass.toFixed(2)}</b></div>
+        <div> Final Requirements needed for Dean's Lister (90%): <b>${requiredFinalReqForDean.toFixed(2)}</b></div>
+
+        <div> Recitation needed to Pass (75%): <b>${requiredRecForPass.toFixed(2)}</b></div>
+        <div> Recitation needed for Dean's Lister (90%): <b>${requiredRecForDean.toFixed(2)}</b></div>
+    `;
+
+    scoreEl.textContent = weighted.toFixed(2);
+    remarkEl.textContent = `${remark} • Absences: ${abs}`;
+    remarkEl.style.color = (weighted < 75) ? '#ffb4b4' : '#dff7e1';
+});
+
+//  Reset Function
+resetBtn.addEventListener('click', () => {
+    document.getElementById('gradeForm').reset();
+    scoreEl.textContent = '—';
+    remarkEl.textContent = 'your result will appear here';
+    remarkEl.style.color = '#fff';
+    requiredGradesEl.innerHTML = '';
+});
+</script>
+</body>
+</html>
